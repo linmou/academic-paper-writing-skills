@@ -1,48 +1,48 @@
 # Orchestration, Baseline Control & Refinement Loops
 
-Intent: operational playbooks for the five stages of `academic-paper-writing`—covering superagent orchestration, dynamic high-quality baseline control, Rubric Grounding & Review-Fix-Recheck (Loop 1), blind-judge style refinement (Loop 2), and whole-manuscript compilation and peer-review feedback.
+Intent: operational playbooks for the five stages of `academic-paper-writing`—covering orchestrator coordination, Stage 1 human baseline control, Stage 2 rubric grounding, Stage 3 (Loop 1: Review-Fix-Recheck), Stage 4 (Loop 2: Style Refinement), and Stage 5 compilation and peer-review feedback. Canonical terms are defined in [glossary.md](../glossary.md).
 
 ---
 
-## 1. Superagent Orchestration & Workspace Protocol
+## 1. Orchestrator & Workspace Protocol
 
 ### Coordination Rules
 1. **Lock shared interfaces first:** Before spawning section agents, freeze canonical RQ wording, `glossary.md`, and section boundaries (what belongs in Method vs. Findings vs. Discussion).
 2. **Disjoint write ownership:** Assign every agent an explicit list of files it may create or edit. No two concurrent agents may edit the same file.
-3. **Subsection fan-out threshold:** Keep a section with one agent when it is short or tightly coupled. Split into parallel **subsection subagents** when a section has **$\ge 3$ distinct empirical or theoretical blocks** (e.g., RQ1/RQ2/RQ3 subsections in Findings, or independent conceptual streams in Literature Review/Discussion), with a section-lead pass afterwards to verify transitions and cross-subsection counts.
+3. **Subsection fan-out threshold:** Keep a section with one agent when it is short or tightly coupled. Split into parallel **subsection agents** when a section has **$\ge 3$ distinct empirical or theoretical blocks** (e.g., RQ1/RQ2/RQ3 subsections in Findings, or independent conceptual streams in Literature Review/Discussion), with a section-lead pass afterwards to verify transitions and cross-subsection counts.
 4. **Aggregation-only `manuscript/`:** Section drafts live in `<section>/`. `manuscript/` holds only front matter (`00_front.md`), references (`07_references.md`), appendices, manuscript-level rubrics, and the build script (`build_manuscript.py`). Compiled outputs go to `output/` (git-ignored).
 5. **Live HTML monitor & git checkpoints:** After every completed stage or settled review batch, update `STATUS.md`, regenerate the live HTML progress monitor (showing section status, rubric pass rates, open Class C blockers, and build status), and commit a clean git checkpoint referencing the stage/run ID.
 
 ---
 
-## 2. Dynamic High-Quality Baseline Control (`high_quality_baseline_control_set`)
+## 2. Stage 1 — Human Baseline Control (`high_quality_baseline_control_set`)
 
 ### Why Quality Matching Is Mandatory
-Empirical control runs proved that mixing rough, typo-ridden, L2, or inconsistently cited human papers with polished peer-reviewed papers breaks blind AI-authorship evaluation: judges treat typos and roughness as "human" cues and falsely flag clean, well-structured human prose as "AI." Optimizing an AI draft against an unvalidated pool pressures the writer to degrade clarity rather than remove genuine AI tells.
+Empirical control runs proved that mixing rough, typo-ridden, L2, or inconsistently cited human papers with polished peer-reviewed papers breaks blind AI-authorship evaluation: style judges treat typos and roughness as "human" cues and falsely flag clean, well-structured human prose as "AI." Optimizing an AI draft against an unvalidated pool pressures the writer to degrade clarity rather than remove genuine AI tells.
 
 ### Dynamic Pruning & Replacement Loop
 
-Run step 1 always and steps 2–5 only if the human operator chose Stage 4. Run this loop per target genre (e.g., empirical Discussion, Methods) through **`build-human-writing-dataset`**'s `contract.json` (emit a `skill-request build-human-writing-dataset@1.0.0` block before each call):
+Run step 1 always and steps 2–5 only if the author chose Stage 4. Run this loop per target genre (e.g., empirical Discussion, Methods) through **`build-human-writing-dataset`**'s `contract.json` (emit a `skill-request build-human-writing-dataset@1.0.0` block before each call):
 
 1. **Build initial quality-matched pool (`mode: "build"`):**
    - Specify 100% **pre-LLM** (accepted/published pre-late-2022), copy-edited **Versions of Record** matching the target manuscript's rhetorical unit, word-count band, and citation style (e.g., APA author–year) in `target` and `constraints`.
    - Proceed only when the Response returns `status: "ready"`; on `not_ready` or `error`, resolve `gaps`/`errors` before continuing.
 2. **Run all-human control (`mode: "human_control"`):**
-   - Pass `dataset_dir`, `mode: "human_control"`, the exact `sample_label` used in Stage 4 blind-judge packets, and optional `sample_ids` for targeted subset refinement.
+   - Pass `dataset_dir`, `mode: "human_control"`, the exact `sample_label` used in Stage 4 style-judge packets, and optional `sample_ids` for targeted subset refinement.
 3. **Diagnose failures systematically (when `status: "not_ready"`):**
    - Inspect `gaps` and the `control_report` returned by the callee (`ready`, `readiness_tier`: `strict_uniform` | `low_confidence_calibrated` | `failed`, `chi_square`, `low_confidence_rate`, `high_confidence_count`, `max_selection_proportion`, `selected_source_count`, and `position_bias_detected`).
    - Do not treat strict $\chi^2$ uniformity as the sole pass signal under forced-choice 1-of-*k* judging: `low_confidence_calibrated` passes when all structural gates hold, $\ge 90\%$ of decisions are `low` confidence, `0` are `high`, no source takes $\ge 50\%$ of picks, and $\ge 2/3$ of sources receive selections.
-   - Read judge rationales for every over-selected sample (false positive) and every zero-selected sample (unfairly "obviously human" anchor). Common failure modes:
+   - Read style-judge rationales for every over-selected sample (false positive) and every zero-selected sample (unfairly "obviously human" anchor). Common failure modes:
      - *Citation or format mismatch* (e.g., numeric `[17]` inside an APA pool) → replace immediately.
      - *Era or meta-signposting mismatch* (e.g., older textbook-style meta-narration) → replace with contemporary pre-LLM journal prose.
      - *Topic singularity* (e.g., the sole AI-topic paper in a general education pool draws AI-authorship picks) → either match topic across all samples or remove the lone AI-topic outlier.
      - *Editorial roughness / L2 phrasing / source typos* (0% selection anchors that inflate $\chi^2$ by pushing picks onto polished peers) → replace with native-edited Version-of-Record prose.
 4. **Prune, replace, and re-test:** Request replacement sources via `mode: "build"` or pass a refined `sample_ids` list to `mode: "human_control"` (never blindly retry an identical Request).
-5. **Hard Gate:** Repeat (up to 3 iterations) until `mode: "human_control"` returns `status: "ready"`. Only then designate the pool as `high_quality_baseline_control_set` and unlock Loop 2.
+5. **Baseline Control Gate:** Repeat (up to 3 iterations) until `mode: "human_control"` returns `status: "ready"`. Only then designate the pool as `high_quality_baseline_control_set` and unlock Stage 4 (Loop 2).
 
 ---
 
-## 3. Loop 1 — Rubric Grounding & Review-Fix-Recheck
+## 3. Stages 2–3 — Rubric Grounding & Review-Fix-Recheck (Loop 1)
 
 ### Four Mandatory Rubric Dimensions per Section
 Every section's rubric set must cover four explicit dimensions without overlap:
@@ -51,7 +51,7 @@ Every section's rubric set must cover four explicit dimensions without overlap:
 3. **Cross-section coherence & RQ alignment:** Exact glossary labels, RQ mapping, and clean handoffs to neighboring sections.
 4. **Empirical/theoretical warrant & Data Gate:** Count/table/figure agreement, distinction between observed vs. self-reported/hypothesized claims, and zero invented placeholders.
 
-### Derive, Ground & Audit Section Rubrics
+### Derive, Ground & Audit Section Rubrics (Stage 2)
 1. **Draft candidate rubrics** from three inputs: `reference_corpora/`, draft failure history (`git log -p`, prior `fix_log.md`), and verbatim author feedback. Common section-craft seeds to consider (always verified against `reference_corpora/` and audited via `rubric-construction`): for Introduction—conflict-driven motivation, an explicit 2–3 sentence contribution statement, and keeping method-level details out of the Introduction; for body sections—one-point-per-paragraph unity (each paragraph summarizable in one short sentence).
 2. **Empirical grounding against `reference_corpora/`:**
    - Write `<section>/rubrics/grounding_<date>/extraction_instructions.md` specifying each rubric's test and per-paper JSON schema (`meets | partly | does_not | not_applicable`, practice summary, verbatim quotes).
@@ -62,13 +62,13 @@ Every section's rubric set must cover four explicit dimensions without overlap:
 3. **Audit via `rubric-construction`:** Emit a `skill-request rubric-construction@2.0.0` block with `set` containing `WE1`–`WE9` + active section rubrics and `aggregation` set to `"reported separately; any FAIL blocks the section"`. Accept the entry only when `status: "ok"` and `check.verdict == "pass"`; on `needs_input`, log `missing` (including any sibling merge/split/drop fix) as a Class C item in `decisions.md`.
 4. **Seed sample bank & persist:** Populate real fail/pass pairs from git history/review runs, settle rubric statuses with the author in one batch, and—once `rubric-construction` passes and the author approves—write the settled rubrics directly into `<section>/rubrics/` (or `manuscript/rubrics/`) as the single source of truth.
 
-### Section Review-Fix-Recheck Loop
+### Section Review-Fix-Recheck Loop (Stage 3, Loop 1)
 1. **Align:** State target draft, active rubrics (`WE1`–`WE9` + section rubrics), and run folder `<section>/review_runs/<YYYY-MM-DD>-<slug>-run<N>/`. Read prior `decisions.md` so settled decisions are not reopened, and `<section>/rubrics/open_warnings.md` for repairs already tried.
-2. **Review (Round *k*) — Chunk & Rubric-Bundle Sizing:**
-   - **Per-call cognitive-load budget (passage-level rubrics):** Bundle **3 related rubrics per review call** ($n_r = 3$, e.g., `WE1`–`WE3`, `WE4`–`WE6`, `WE7`–`WE9`, and 3-rubric groups for passage-level section rubrics) and partition the section into contiguous, paragraph/table-intact chunks so $\text{chunk\_words} \times n_r \le 2{,}800$ word-rubrics:
+2. **Review (Round *k*) — Chunk & Bundle Sizing:**
+   - **Per-call cognitive-load budget (`passage`-scope rubrics):** Bundle **3 related rubrics per finder call** ($n_r = 3$, e.g., `WE1`–`WE3`, `WE4`–`WE6`, `WE7`–`WE9`, and 3-rubric bundles for `passage`-scope section rubrics) and partition the section into contiguous, paragraph/table-intact chunks so $\text{chunk\_words} \times n_r \le 2{,}800$ word-rubrics:
      $$n_c = \left\lceil \frac{\text{section\_words} \times n_r}{2{,}800} \right\rceil \quad (\approx 550\text{–}900\text{ words per chunk at } n_r = 3)$$
      *(Rule of thumb: $n_c = 1$ for ~600w Intro, $n_c = 2$ for ~1,400w Literature Review, $n_c = 4\text{–}5$ for ~2,900–3,400w Methods/Findings/Discussion.)* Avoid $n_r = 1$ (triples calls without improving F1) and overloaded bundles ($\text{load} > 3{,}600$ word-rubrics, where recall collapses toward a salient-issue floor).
-   - **Rubric scope:** Decide what each rubric's reviewer must see, then find and confirm flags with the Rubric Judging Method below. The word budget applies to passage scope only.
+   - **Rubric scope:** Decide what each rubric's finder must see, then find and confirm flags with the Rubric Judging Method below. The word budget applies to `passage` scope only.
    - Before calling FAIL, check the grounding record: if the draft matches legitimate mainstream practice, log a Class C "revise rubric" item rather than forcing a bad draft edit. Write `review_round_<k>.md` before editing.
 3. **Fix by Class:**
    - **Class A (mechanical):** Fix directly (arithmetic, missing note, undefined term, broken reference).
@@ -78,54 +78,54 @@ Every section's rubric set must cover four explicit dimensions without overlap:
 
 ### Rubric Judging Method (All Rubrics)
 
-Real issues are easy to confirm but hard to notice, so several models search once in parallel, and a blind panel votes on what they find. Run it with [scripts/rubric_vote.py](../scripts/rubric_vote.py); its config lists the draft, the previous check, finders, judges, bundles, scopes, companion files, and author rulings.
+Real issues are easy to confirm but hard to notice, so several **finders** search once in parallel, and a blind panel of **rubric judges** votes on what they find. Run it with [scripts/rubric_vote.py](../scripts/rubric_vote.py); its `config.json` lists the draft, the previous check, `finders`, `judges`, `passes`, `bundles`, scopes, companion files, and author rulings.
 
-**Method:** use the option the human operator chose before Stage 3. If no choice is recorded in `decisions.md`, ask first.
+**Judging method:** use the option the author chose before Stage 3. If no choice is recorded in `decisions.md`, ask first.
 
 | Config key | Cost-effective | Expensive |
 |---|---|---|
 | `finders` | `["helium", "haiku", "haiku"]` | `["opus", "astra", "neon", "carbon", "helium", "haiku"]` |
-| `judges` | `["sonnet", "haiku", "helium"]` | `["opus", "astra", "neon"]` |
-| `passes` (votes per judge) | `1` | `2` |
-| Confirmed / tied / rejected | 2–3 / none / 0–1 of 3 | 4–6 / 3 / 0–2 of 6 |
+| `judges` (rubric judges) | `["sonnet", "haiku", "helium"]` | `["opus", "astra", "neon"]` |
+| `passes` (votes per rubric judge) | `1` | `2` |
+| `confirmed` / `tied` / `rejected` | 2–3 / none / 0–1 of 3 | 4–6 / 3 / 0–2 of 6 |
 
-Compare a candidate only with an incumbent scored by the same method. If the operator changes the method, score the incumbent again first. The exact model calls are in `MODELS` in the script.
+Compare a candidate only with an incumbent scored by the same judging method. If the author changes the method, score the incumbent again first. The exact model calls are in `MODELS` in the script.
 
 **What to check:**
-- **First check of a section:** the whole text against all active rubrics, with `previous` set to null.
-- **After a rewrite:** only the changed passages and the affected rubrics. Set `previous` to the last scored draft and its `results.json`. The script then searches only paragraphs that changed and carries over open flags in the rest. In the config, list every passage-scope rubric, plus only those section and cross-document rubrics that the edit could affect. A rubric is affected when the edit changes something it tests, such as a definition, a claim, a count, a heading, paragraph order, or a companion file. A rubric that is not listed keeps its last score, marked `carried over`.
+- **First check of a section:** the whole text against all active rubrics, with `previous` set to `null`.
+- **After a rewrite:** only the changed passages and the affected rubrics. Set `previous` to the last scored draft and its `results.json`. The script then searches only paragraphs that changed and carries over open flags in the rest. In `config.json`, list every `passage`-scope rubric, plus only those `section` and `cross` rubrics that the edit could affect. A rubric is affected when the edit changes something it tests, such as a definition, a claim, a count, a heading, paragraph order, or a companion file. A rubric that is not listed keeps its last score, marked `carried over`.
 
-**First, give every active rubric a scope** by asking what a reviewer must see to notice a violation, and list the scopes in the run folder. A rubric that fits two rows is reviewed at both.
+**First, give every active rubric a scope** by asking what a finder must see to notice a violation, and list the scopes in the run folder. A rubric that fits two rows is checked at both.
 
-| Scope | The violation is | Reviewer sees | Examples |
+| Scope (`config.json`) | The violation is | Finder sees | Examples |
 |---|---|---|---|
-| Passage | visible inside one sentence or paragraph | one chunk | `WE3`–`WE6`; a section rubric on how a paragraph opens |
-| Section | something missing, repeated, or inconsistent within the section | the whole section | `WE1`, `WE2`, and `WE7`–`WE9` (also passage); a section rubric on overlap between subsections |
-| Cross-document | a mismatch with, or an omission from, another file | the whole section plus the files the rubric names | `WM3`; a section rubric that checks claims against Findings |
+| `passage` | visible inside one sentence or paragraph | one chunk | `WE3`–`WE6`; a section rubric on how a paragraph opens |
+| `section` | something missing, repeated, or inconsistent within the section | the whole section | `WE1`, `WE2`, and `WE7`–`WE9` (also `passage`); a section rubric on overlap between subsections |
+| `cross` (cross-document) | a mismatch with, or an omission from, another file | the whole section plus the companion files the rubric names | `WM3`; a section rubric that checks claims against Findings |
 
-Check deterministic mechanical rules by script first before spending LLM reviewer calls; reviewers handle what a script cannot decide:
+Check deterministic mechanical rules by script first before spending LLM finder calls; finders handle what a script cannot decide:
 - Counts, citations, glossary labels, and first-use abbreviation expansion.
 - Structural & formatting hygiene: no lone subsections (a section containing only one subsection), contractions (`don't` → `do not`), `i.e.`/`e.g.` punctuation, inconsistent hyphenation/naming (`pre-training` vs. `pretraining`), mixed numeric precision (`81.23%` vs. `81.2%`), and excessive bolding or dashes.
 - Dedicated caption pass (captions are edited late and easily missed during body-prose chunking).
 - *(LaTeX sources only)* `\citet` vs. `\citep` grammatical check and missing space before citations.
 
-1. **Find:** Bundle up to 3 rubrics of the same scope per call. For passage scope, split the section so that chunk words × 3 ≤ 2,800. Every finder reviews every bundle (and chunk) independently. Each flag gives `rubric`, `line`, an exact `quote`, and a one-sentence `reason`; a problem spanning a paragraph is quoted by its first sentence and line range. Keep every flag, including those only one model raised.
-   - At section and cross-document scope, tell the finders to report only what a single chunk cannot show. When something is missing there is nothing to quote, so the flag states what is missing and where it belongs.
-2. **Pool:** Build one list per rubric bundle.
+1. **Find:** Bundle up to 3 rubrics of the same scope per call. For `passage` scope, split the section so that chunk words × 3 ≤ 2,800. Every finder checks every bundle (and chunk) independently. Each flag gives `rubric`, `line`, an exact `quote`, and a one-sentence `problem`; a problem spanning a paragraph is quoted by its first sentence and line range. Keep every flag, including those only one finder raised.
+   - At `section` and `cross` scope, tell the finders to report only what a single chunk cannot show. When something is missing there is nothing to quote, so leave `quote` empty and state in `problem` what is missing and where it belongs.
+2. **Pool:** Build one list per bundle.
    - Check every quote against its source file by script. Correct a misquote from its line; drop and log a flag whose passage does not exist.
-   - Within one rubric, have the first judge merge flags that describe the same problem, even when they quote different parts of the sentence. Keep a passage flagged under two rubrics as two flags.
-3. **Confirm:** Each judge votes on every flag, once per pass, with the flags in a different order for each judge and pass. Judges vote alone and never see each other's votes or reasons. Skip a bundle with no flags to judge.
-   - **Isolation:** Run every judge in a new empty folder. Claude runs without tools or project settings (`--tools "" --setting-sources ""`). A Codex reply that used a tool is discarded. The Gemini CLI does not report tool use, so the empty folder is its only safeguard.
-   - **Per call:** one bundle of at most 3 rubrics and 20 items: up to 18 flags plus 2 decoys, which are plain passages nobody flagged (passage scope only). **Judge every flag: split a longer list across as many calls as it needs.** Include the full text of those rubrics, the author's earlier rulings, the `glossary.md` terms, the whole section, and, for cross-document rubrics, the files the reviewers saw. The word budget does not apply here, because judges check specific flags instead of searching the text.
+   - Within one rubric, have the first rubric judge merge flags that describe the same problem, even when they quote different parts of the sentence. Keep a passage flagged under two rubrics as two flags.
+3. **Vote:** Each rubric judge votes on every flag, once per pass, with the flags in a different order for each rubric judge and pass. Rubric judges vote alone and never see each other's votes or reasons. Skip a bundle with no flags to judge.
+   - **Isolation:** Run every rubric judge in a new empty folder. Claude runs without tools or project settings (`--tools "" --setting-sources ""`). A Codex reply that used a tool is discarded. The Gemini CLI does not report tool use, so the empty folder is its only safeguard.
+   - **Per call:** one bundle of at most 3 rubrics and 20 items: up to 18 flags plus 2 decoys, which are clean passages nobody flagged (`passage` scope only). **Judge every flag: split a longer list across as many calls as it needs.** Include the full text of those rubrics, the author's earlier rulings, the `glossary.md` terms, the whole section, and, for `cross` rubrics, the companion files the finders saw. The word budget does not apply here, because rubric judges check specific flags instead of searching the text.
    - Withhold who raised a flag, how often, and which items are decoys.
    - Ask whether the flag is a real violation of the rubric's own test question, reading the full sentence around the quote. "The meaning is clear from context" does not excuse a violation: "Once an idea cleared those literacy thresholds" breaks `WE3` because the educators, not the idea, cleared them.
-   - Each verdict gives yes or no, a one-sentence reason, and, for a yes, whether the rubric's fail-fast or FAIL rule applies.
-4. **Decide by majority of all votes:** Fix a confirmed flag by class. Log a tied flag as Class C with both sides' reasons for the author to rule on. An author ruling overrides any vote. Record it in `decisions.md` and give it to the judges in later rounds.
-5. **Score each rubric from its confirmed flags:** none = 5 (PASS); at least one = 3 (WARN); 1 (FAIL) when most yes votes on any confirmed flag say the rubric's fail-fast or FAIL rule applies, or when the first judge finds that the flags together match its Score 1 description.
-6. **Check the run:** An unreadable or incomplete reply is a failed call: repeat it, never read it as "no issues". A confirmed decoy may be a real issue the reviews missed, so log it as Class C. If two or more decoys, and more than one in ten, are confirmed, the judges accept too much: the script marks the run invalid. Do not use its scores; ask the operator.
-7. **Record:** Save the pool, prompts, replies, and vote counts in the run folder, and list confirmed, tied, and rejected flags in `review_round_<k>.md`.
+   - Each verdict gives `violation` (`true`/`false`), a one-sentence `reason`, and, when `true`, whether the rubric's `fail_fast` or `FAIL` rule applies.
+4. **Decide by majority of all votes:** Fix a `confirmed` flag by class. Log a `tied` flag as Class C with both sides' reasons for the author to rule on. An author ruling overrides any vote. Record it in `decisions.md` and pass it to the rubric judges in later rounds.
+5. **Score each rubric from its confirmed flags:** none = `5` (`PASS`); at least one = `3` (`WARN`); `1` (`FAIL`) when most `yes` votes on any confirmed flag say `fail_fast` applies, or when the first rubric judge finds that the confirmed flags together match its Score 1 description.
+6. **Check the run:** An unreadable or incomplete reply is a failed call: repeat it, never read it as "no issues". A confirmed decoy may be a real issue the finders missed, so log it as Class C. If two or more decoys, and more than one in ten, are confirmed, the rubric judges accept too much: the script marks the run invalid (`valid: false`). Do not use its scores; ask the author.
+7. **Record:** Save the pool, prompts, replies, and vote counts in the run folder (`results.json` and `calls/`), and list `confirmed`, `tied`, and `rejected` flags in `review_round_<k>.md`.
 
-If a model fails three times, the script stops and keeps the finished calls. Ask the operator whether to wait, replace the model, or continue with fewer judges; change `finders` or `judges` in the config only after the answer. Evidence and limits: [origin_summary.md](./origin_summary.md), Phase 6.
+If a model fails three times, the script stops and keeps the finished calls. Ask the author whether to wait, replace the model, or continue with fewer rubric judges; change `finders` or `judges` in `config.json` only after the answer. Evidence and limits: [origin_summary.md](./origin_summary.md), Phase 6.
 
 ### Rubric Regression Gate (Every Rewrite, All Stages)
 
@@ -141,44 +141,44 @@ Run once per rewrite batch. Commit the draft before rewriting it (including any 
 
    On stopping, `git restore <draft>` and log the reason as Class C in `decisions.md`, with the rubrics involved and the repairs that show it. If the author edited the draft during the rewrite, ask before restoring.
 5. **Record:** Write `rubric_check_<candidate>.md` in the run folder with the candidate's hash, one row per rubric (`rubric | incumbent | candidate | quoted evidence`), and the definition list. Mark a rubric the edit did not affect as `carried over` with the run that scored it. A rubric with neither a score nor a carried score counts as FAIL.
-6. **Keep evidence of remaining warnings:** Add each open warning to `<section>/rubrics/open_warnings.md` ([formats.md](./formats.md)): the quote, the judges' reasons, the repairs tried and why each failed. Mark a row `resolved` when a later check clears it. Later rounds start from this list, and a rubric that keeps warning across rounds is a candidate for revision.
+6. **Keep evidence of remaining warnings:** Add each open warning to `<section>/rubrics/open_warnings.md` ([formats.md](./formats.md)): the quote, the rubric judges' reasons, the repairs tried and why each failed. Mark a row `resolved` when a later check clears it. Later rounds start from this list, and a rubric that keeps warning across rounds is a candidate for revision.
 7. **Update `STATUS.md`:** Store the pass with the scored hash. When the draft's hash no longer matches, set the section to `needs recheck`. Author edits stay in place; they only trigger the recheck.
 
 ---
 
-## 4. Loop 2 — Blind-Judge Style Refinement (`Blind Judge → Complement Rubrics → Revise Draft`)
+## 4. Stage 4 (Loop 2: Style Refinement — Style Judge → Complement Rubrics → Revise Draft)
 
-**Optional:** Run this loop only if the human operator chose Stage 4 after hearing what it does, what it needs, and when to skip it (`SKILL.md`, Stage 1, step 2). If no answer is recorded in `decisions.md`, ask first.
+**Optional:** Run this loop only if the author chose Stage 4 after hearing what it does, what it needs, and when to skip it (`SKILL.md`, Stage 1, step 2). If no answer is recorded in `decisions.md`, ask first.
 
-**Prerequisite:** The section's current text passed Loop 1 (its hash matches the latest `rubric_check_*.md`) AND Stage 1 `high_quality_baseline_control_set` is `ready: true`.
+**Prerequisite:** The section's current text passed Stage 3 (Loop 1; its hash matches the latest `rubric_check_*.md`) AND Stage 1 `high_quality_baseline_control_set` is `ready: true`.
 
 1. **Build balanced blind packets:**
    - Select length-matched ($\pm 15\%$) human comparators from `high_quality_baseline_control_set` using `build-human-writing-dataset`'s contract-shared `scripts/sample_selection.py` (requiring diversity on $\ge 2$ metadata dimensions).
    - Render the AI candidate and all human comparators through `build-human-writing-dataset`'s contract-shared `scripts/sample_format.py` (`prose-v1`: plain UTF-8 prose, no headings, no metadata, uniform typography).
-   - Place the candidate across **balanced packet positions** (e.g., 5 packets with the candidate in positions A, B, C, D, E) to cancel judge position bias.
-2. **Run independent blind judges:**
-   - Spawn one fresh, isolated judge subagent per packet with neutral labels (`Sample A`–`Sample F`) and zero access to manifests, paths, or prior rounds.
-   - Each judge returns its chosen sample, confidence (`low | medium | high`), and concrete stylistic rationales.
+   - Place the candidate across **balanced packet positions** (e.g., 5 packets with the candidate in positions A, B, C, D, E) to cancel style-judge position bias.
+2. **Run independent style judges:**
+   - Spawn one fresh, isolated style judge per packet with neutral labels (`Sample A`–`Sample F`) and zero access to manifests, paths, or prior rounds.
+   - Each style judge returns its chosen sample, confidence (`low | medium | high`), and concrete stylistic rationales.
 3. **Partial-access reflection & signal aggregation:**
-   - The writer/reflector **never reads raw dev human samples**—only the aggregated judge feedback, detection counts, and current rubrics.
+   - The writer **never reads raw dev human samples**—only the aggregated style-judge feedback, detection counts, and current rubrics.
    - Filter out single-packet noise; extract stylistic tells recurring across **$\ge 2$ packets** (e.g., modular one-theorist-per-paragraph slotting, relentless binary-antithesis syntax, setup-and-pivot clichés, formulaic paragraph-ending scope caveats).
 4. **Complement rubrics safely (Conflict Check):**
    - Formulate durable, generalizable style signals as candidate rubric additions or refinements.
    - Pass every candidate through **`rubric-construction`** (`skill-request rubric-construction@2.0.0`, with `set` containing `WE1`–`WE9` + the section's active rubrics and `aggregation: "reported separately; any FAIL blocks the section"`). Use the entry only if `status: "ok"` and `check.verdict == "pass"`; reject or narrow any candidate that conflicts with `WE1`–`WE9`, and log `needs_input` in `decisions.md`.
    - Write author-approved additions (after `rubric-construction` passes) directly into `<section>/rubrics/` (or `manuscript/rubrics/`) as the single source of truth.
 5. **Revise draft:** Apply the complemented rubrics while verifying **100% preservation** of claims, term definitions, counts, citations, tables, figures, and Data Gate placeholders. When breaking up a flagged structure (e.g., a numbered list), carry over any definition it holds. When a style signal conflicts with an active rubric, the rubric wins.
-6. **Run the Rubric Regression Gate (§3)** on the candidate. Send only passing candidates to blind judges.
-7. **Enforce promotion gate:**
-   - Re-evaluate in a fresh blind round. **Promote** the candidate to the active section draft **only if** it has a passing `rubric_check_<candidate>.md` **and** blind detection count or judge confidence strictly improves over the incumbent. If detection plateaus (e.g., due to inherent study structure), keep the incumbent, preserve the clean candidate for optional author adoption, and stop rather than looping indefinitely.
+6. **Run the Rubric Regression Gate (§3)** on the candidate. Send only passing candidates to style judges.
+7. **Enforce Promotion Gate:**
+   - Re-evaluate in a fresh blind round. **Promote** the candidate to the active section draft **only if** it has a passing `rubric_check_<candidate>.md` **and** style-judge detection count or confidence strictly improves over the incumbent. If detection plateaus (e.g., due to inherent study structure), keep the incumbent, preserve the clean candidate for optional author adoption, and stop rather than looping indefinitely.
 
 ---
 
-## 5. Whole-Manuscript Compilation, Logic Audit & Peer-Review Feedback
+## 5. Stage 5 — Compilation, Logic Audit & Peer Review
 
 1. **Compile from section folders:** Run `python3 manuscript/build_manuscript.py` (or project equivalent) to assemble Markdown, PDF, and DOCX into `output/manuscript/`. Run automated forward and reverse citation checks and verify sequential Table/Figure numbering.
 2. **Whole-manuscript logic audit (`WM1`–`WM9`):** Audit the compiled manuscript against all 9 criteria in [universal_rubrics.md](./universal_rubrics.md). Fix Class A/B issues in the owning section files (never only in `output/`), run the Rubric Regression Gate (§3) on each changed section, and recompile.
 3. **Rendered-PDF & submission hygiene pass:** Inspect the compiled PDF and final source together for layout and release defects that text-only passes miss: widow lines/paragraphs, awkward figure placement, sparse appendix pages holding a single small figure, spacing glitches, leaked author comments/TODOs, and Abstract/metadata sync between the submission portal and the final PDF.
-4. **Simulated external peer review:** Spawn an independent reviewer agent adopting the target journal's standards (e.g., *Computers in Human Behavior* / *Computers & Education*) to produce a structured Major/Minor comment report.
+4. **Simulated external peer review:** Spawn an independent peer reviewer adopting the target journal's standards (e.g., *Computers in Human Behavior* / *Computers & Education*) to produce a structured Major/Minor comment report.
 5. **Distill peer review back into rubrics:**
    - Separate every comment into:
      - **Generalizable principle** → draft/update the relevant section or manuscript rubric via **`rubric-construction`** (`skill-request rubric-construction@2.0.0`), and—once it passes and the author approves—write the additions directly into `<section>/rubrics/` (or `manuscript/rubrics/`) as the single source of truth.
