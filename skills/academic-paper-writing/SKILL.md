@@ -1,21 +1,23 @@
 ---
 name: academic-paper-writing
 description: >-
-  Orchestrate end-to-end academic paper writing across all sections (Introduction,
-  Literature Review, Method, Findings, Discussion, Conclusion) using a superagent
-  architecture, genre-matched pre-LLM human baseline control sets, hard-coded
-  universal expression (WE1-WE9) and whole-manuscript logic (WM1-WM8) rubrics,
-  empirically grounded section rubrics, parallel rubric-refining loops, blind-judge
-  style refinement loops, and simulated external peer review with rubric feedback.
-  Use when drafting, revising, auditing, or compiling a full scholarly manuscript
-  or setting up a multi-section academic writing pipeline.
+  Refine a human-written academic paper draft, or a human-written argument outline,
+  into a better version while keeping the author's claims, data, and logic. Reviews
+  each section against writing rubrics grounded in published papers, fixes confirmed
+  problems, rechecks every rewrite so nothing gets worse, then checks the whole
+  manuscript and runs a simulated peer review. Use when an author already has a
+  draft or a worked-out logic for a paper or section and wants it revised, polished,
+  audited, or made consistent across sections. Not for generating a paper from only
+  a topic, inventing arguments or findings, or quick proofreading of a few sentences.
 metadata:
   requires: build-human-writing-dataset@^1.0.0, rubric-construction@^2.0.0
 ---
 
 # Academic Paper Writing
 
-Intent: run a reproducible, evidence-grounded, whole-paper academic writing pipeline where a superagent coordinates parallel section/subsection agents, enforces strict data and terminology integrity, validates human reference baselines before style optimization, and feeds both blind-judge signals and peer-review critiques back into non-overlapping rubrics.
+Intent: turn a human author's draft or argument outline into a better paper through a reproducible, evidence-grounded pipeline where a superagent coordinates parallel section/subsection agents, enforces strict data and terminology integrity, validates human reference baselines before style optimization, and feeds both blind-judge signals and peer-review critiques back into non-overlapping rubrics.
+
+**Required input:** for each section, the author's draft, or an outline that states its claims, their order, and the evidence for each. If a section has neither, ask the author for it before working on that section; do not supply the argument yourself.
 
 ## 1. Architecture & Operating Invariants
 
