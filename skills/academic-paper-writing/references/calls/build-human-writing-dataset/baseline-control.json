@@ -1,0 +1,13 @@
+{
+  "case": "Stage 1 all-human control of the baseline set",
+  "request": {
+    "dataset_dir": "reference_corpora/methods_set",
+    "mode": "human_control",
+    "sample_label": "academic methods section"
+  },
+  "provenance": {
+    "dataset_dir": "the corpus built in Stage 1 step 1",
+    "mode": "constant for Stage 1 step 3",
+    "sample_label": "the genre named in the Stage 4 judge prompt"
+  }
+}

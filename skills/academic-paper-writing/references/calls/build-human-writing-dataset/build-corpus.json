@@ -1,0 +1,19 @@
+{
+  "case": "Stage 1 reference corpus for one genre",
+  "request": {
+    "dataset_dir": "reference_corpora/methods_set",
+    "mode": "build",
+    "target": "Methods sections of English empirical education papers, 400-600 words, as writing-optimization comparators.",
+    "constraints": [
+      "accepted or published before late 2022",
+      "copy-edited version of record",
+      "author-year citations"
+    ]
+  },
+  "provenance": {
+    "dataset_dir": "workspace topology: a genre folder under reference_corpora/",
+    "mode": "constant for Stage 1 step 1",
+    "target": "the manuscript section's genre, field and length",
+    "constraints": "Stage 1 step 1"
+  }
+}

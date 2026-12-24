@@ -1,0 +1,19 @@
+{
+  "case": "Stage 2 audit of a section rubric against its set",
+  "request": {
+    "criteria": "Every count in the section states its denominator.",
+    "entry": "M4 Counts have denominators. Applies when: a passage reports a count. Pass: every count states its denominator. Fail: at least one count has none.",
+    "set": [
+      "M5 Categories add up. Applies when: a table splits a total. Pass: the categories sum to the total or the overlap is stated. Fail: neither holds."
+    ],
+    "aggregation": "reported separately; any FAIL blocks the section",
+    "mode": "audit"
+  },
+  "provenance": {
+    "criteria": "the rubric's test in the section's rubric file",
+    "entry": "the rubric's text in the section's rubric file",
+    "set": "WE1-WE9 and the section's other active rubrics; shortened to one here",
+    "aggregation": "constant in section 3, Request notes",
+    "mode": "constant for Stage 2 step 5"
+  }
+}

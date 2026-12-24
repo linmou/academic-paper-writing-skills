@@ -1,0 +1,19 @@
+{
+  "case": "Stage 4 or 5: turn a repeated judge or reviewer signal into a rubric",
+  "request": {
+    "criteria": "Judges in three packets picked the draft because every paragraph closes with a scope caveat. Caveats should appear only where a claim needs one.",
+    "intents": ["Readers should not be able to tell the draft from edited human prose."],
+    "context_refs": ["The signal recurred in three of five blind packets."],
+    "set": [
+      "M4 Counts have denominators. Applies when: a passage reports a count. Pass: every count states its denominator. Fail: at least one count has none."
+    ],
+    "aggregation": "reported separately; any FAIL blocks the section"
+  },
+  "provenance": {
+    "criteria": "Stage 4 step 3 aggregated judge signal, or Stage 5 step 4 distilled reviewer comment",
+    "intents": "the goal of the stage the signal came from",
+    "context_refs": "Stage 4 step 3: how many packets showed the signal",
+    "set": "WE1-WE9 and the section's active rubrics; shortened to one here",
+    "aggregation": "constant in section 3, Request notes"
+  }
+}

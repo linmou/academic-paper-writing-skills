@@ -1,0 +1,87 @@
+{
+  "contract_format": "skill-contract/1",
+  "skill": "build-human-writing-dataset",
+  "version": "1.0.0",
+  "capability": "Build a ready-to-use dataset of human-written samples, or run the all-human judge control on one.",
+  "request": {
+    "type": "object",
+    "required": ["dataset_dir"],
+    "properties": {
+      "dataset_dir": {
+        "type": "string",
+        "minLength": 1,
+        "description": "Dataset folder; created in build mode if missing, must already be ready in human_control mode."
+      },
+      "mode": {
+        "enum": ["build", "human_control"],
+        "default": "build",
+        "description": "build collects, extracts and validates samples; human_control runs the all-human judge control on them."
+      },
+      "target": {
+        "type": "string",
+        "minLength": 1,
+        "description": "Build mode: domain, language, genre, unit, length range and intended use. May be omitted when dataset_dir already states it."
+      },
+      "constraints": {
+        "type": "array",
+        "items": {"type": "string"},
+        "default": [],
+        "description": "Hard constraints on sources, for example pre-LLM dates or citation style."
+      },
+      "sample_label": {
+        "type": "string",
+        "minLength": 1,
+        "description": "Human_control mode: the genre named in the caller's real judge prompt."
+      },
+      "sample_ids": {
+        "type": "array",
+        "items": {"type": "string"},
+        "description": "Human_control mode: the samples to control; chosen for metadata diversity when omitted."
+      }
+    },
+    "examples": [
+      {
+        "dataset_dir": "corpora/methods_set",
+        "target": "Methods sections of English HCI papers, 400-600 words, as style references."
+      }
+    ]
+  },
+  "response": {
+    "type": "object",
+    "required": ["status", "dataset_dir", "gaps", "errors"],
+    "properties": {
+      "status": {"enum": ["ready", "not_ready", "error"]},
+      "dataset_dir": {"type": "string"},
+      "readiness_report": {"type": "string", "description": "Path of readiness_report_YYYY-MM-DD.md."},
+      "control_report": {
+        "type": "string",
+        "description": "Human_control mode: path of the evaluate_human_control.py report."
+      },
+      "gaps": {
+        "type": "array",
+        "items": {"type": "string"},
+        "description": "Failed checks, remaining coverage gaps, or the control's structural limit."
+      },
+      "errors": {"type": "array", "items": {"type": "string"}}
+    }
+  },
+  "status_field": "status",
+  "statuses": ["ready", "not_ready", "error"],
+  "rules": [
+    "ready in build mode: scripts/validate_dataset_ready.py passed after a manual review of every sample; it says nothing about the all-human control.",
+    "ready in human_control mode: evaluate_human_control.py reported ready true.",
+    "not_ready: the validator or the control failed; gaps says why, and the caller must not use the samples for the purpose that failed.",
+    "error: the request cannot be run, for example human_control without sample_label or on a dataset that fails validation.",
+    "human_control mode requires sample_label.",
+    "A dataset with only a manifest or cached sources is never ready.",
+    "This skill never runs AI-versus-human packets and never builds scoring rubrics.",
+    "scripts/sample_format.py and scripts/sample_selection.py are shared with callers installed as sibling folders; removing or renaming them is a new major version."
+  ],
+  "writes": [
+    {"store": "human-writing-dataset", "location": "request.dataset_dir/"}
+  ],
+  "high_stakes": true,
+  "changes": [
+    {"version": "1.0.0", "note": "First contract; names the two existing uses, build and all-human control, and their pass conditions."}
+  ]
+}
