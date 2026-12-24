@@ -70,7 +70,7 @@ Execute stages in order; Stages 3 and 4 may run per-section once Stage 1 and Sta
 
 1. **Universal Rubrics (Always Active):** Load the hard-coded universal rubrics from [references/universal_rubrics.md](./references/universal_rubrics.md):
    - **`WE1`–`WE9`** (Universal Expression: concepts/lexicon, first-pass syntax, paragraph cadence & epistemic calibration).
-   - **`WM1`–`WM8`** (Whole-Manuscript Logic: spine, RQ golden thread, glossary, warrant/Data Gate, LR↔Discussion continuity, citation/display integrity, cadence, venue hygiene).
+   - **`WM1`–`WM9`** (Whole-Manuscript Logic: spine, RQ golden thread, glossary, warrant/Data Gate, LR↔Discussion continuity, citation/display/appendix integrity, cadence, venue hygiene, non-redundant Conclusion).
 2. **Derived Section Rubrics:** Derive each section's rubric set from `reference_corpora/` + draft history + author feedback, ensuring explicit coverage across **four dimensions**:
    1. Sentence-level expression (`WE1`–`WE9`, referenced without duplicating).
    2. Inner-section craft & rhetorical structure (section-specific moves and flow).
@@ -114,12 +114,13 @@ Run only if the human operator chose it (Stage 1, step 2); otherwise go to Stage
 6. **Rubric Regression Gate:** Run the gate on every rewritten candidate **before** blind judging. A candidate that fails returns to step 5 and is not judged.
 7. **Promotion Gate:** Promote the candidate **only if** it passed step 6 **and** blind detection count or judge confidence strictly improves; otherwise retain the incumbent and document any structural ceiling.
 
-### Stage 5 — Compilation, Logic Audit (`WM1`–`WM8`), Peer Review & Rubric Feedback
+### Stage 5 — Compilation, Logic Audit (`WM1`–`WM9`), Peer Review & Rubric Feedback
 
 1. **Compile:** Run the aggregation build script (e.g., `python3 manuscript/build_manuscript.py`) to assemble `output/manuscript/` (MD/PDF/DOCX), verifying forward and reverse citation integrity and sequential Table/Figure numbering.
-2. **Whole-Manuscript Logic Audit:** Audit the compiled manuscript against **`WM1`–`WM8`** ([references/universal_rubrics.md](./references/universal_rubrics.md)).
-3. **Simulated External Peer Review:** Run an adversarial external peer-reviewer pass calibrated to the target journal/venue.
-4. **Distill & Close Loop:**
+2. **Whole-Manuscript Logic Audit:** Audit the compiled manuscript against **`WM1`–`WM9`** ([references/universal_rubrics.md](./references/universal_rubrics.md)).
+3. **Rendered-PDF & Submission Hygiene:** Inspect the compiled PDF and source together for layout defects (widow lines/paragraphs, awkward figure placement, sparse appendix pages), leaked author comments/TODOs, and Abstract/metadata sync with the final PDF.
+4. **Simulated External Peer Review:** Run an adversarial external peer-reviewer pass calibrated to the target journal/venue.
+5. **Distill & Close Loop:**
    - Distill generalizable peer-review critiques into section or manuscript rubrics via **`rubric-construction`**; once `rubric-construction` passes and the author approves, write them directly into `<section>/rubrics/` (or `manuscript/rubrics/`) as the single source of truth.
    - Apply Class A/B fixes to section drafts, run the Rubric Regression Gate on each changed section, recompile, and log Class C items for the author.
    - Update `STATUS.md`, refresh the live HTML monitor, and commit a clean git checkpoint.
@@ -139,7 +140,7 @@ Invoke external skills solely through their `contract.json` interfaces (never re
 
 ## 4. Reference Documents
 
-- [references/universal_rubrics.md](./references/universal_rubrics.md) — Hard-coded universal expression rubrics (`WE1`–`WE9`) and whole-manuscript logic rubrics (`WM1`–`WM8`).
+- [references/universal_rubrics.md](./references/universal_rubrics.md) — Hard-coded universal expression rubrics (`WE1`–`WE9`) and whole-manuscript logic rubrics (`WM1`–`WM9`).
 - [references/orchestration_and_loops.md](./references/orchestration_and_loops.md) — Detailed agent orchestration, dynamic baseline control pruning loop, Rubric Grounding & Review-Fix-Recheck loop, Loop 2 blind-judge refinement, and peer-review feedback protocol.
 - [references/formats.md](./references/formats.md) — File layouts for rubrics, sample banks, open warnings, grounding records, and review runs.
 - [references/origin_summary.md](./references/origin_summary.md) — Empirical origin and lessons learned from the `three_group_comparison` study that shaped this skill.

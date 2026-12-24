@@ -52,7 +52,7 @@ Every section's rubric set must cover four explicit dimensions without overlap:
 4. **Empirical/theoretical warrant & Data Gate:** Count/table/figure agreement, distinction between observed vs. self-reported/hypothesized claims, and zero invented placeholders.
 
 ### Derive, Ground & Audit Section Rubrics
-1. **Draft candidate rubrics** from three inputs: `reference_corpora/`, draft failure history (`git log -p`, prior `fix_log.md`), and verbatim author feedback.
+1. **Draft candidate rubrics** from three inputs: `reference_corpora/`, draft failure history (`git log -p`, prior `fix_log.md`), and verbatim author feedback. Common section-craft seeds to consider (always verified against `reference_corpora/` and audited via `rubric-construction`): for Introduction—conflict-driven motivation, an explicit 2–3 sentence contribution statement, and keeping method-level details out of the Introduction; for body sections—one-point-per-paragraph unity (each paragraph summarizable in one short sentence).
 2. **Empirical grounding against `reference_corpora/`:**
    - Write `<section>/rubrics/grounding_<date>/extraction_instructions.md` specifying each rubric's test and per-paper JSON schema (`meets | partly | does_not | not_applicable`, practice summary, verbatim quotes).
    - Fan out parallel reader subagents (~5–6 papers each; resume-safe by skipping existing JSONs).
@@ -103,7 +103,11 @@ Compare a candidate only with an incumbent scored by the same method. If the ope
 | Section | something missing, repeated, or inconsistent within the section | the whole section | `WE1`, `WE2`, and `WE7`–`WE9` (also passage); a section rubric on overlap between subsections |
 | Cross-document | a mismatch with, or an omission from, another file | the whole section plus the files the rubric names | `WM3`; a section rubric that checks claims against Findings |
 
-Check counts, citations, and glossary labels by script first; reviewers handle what a script cannot decide.
+Check deterministic mechanical rules by script first before spending LLM reviewer calls; reviewers handle what a script cannot decide:
+- Counts, citations, glossary labels, and first-use abbreviation expansion.
+- Structural & formatting hygiene: no lone subsections (a section containing only one subsection), contractions (`don't` → `do not`), `i.e.`/`e.g.` punctuation, inconsistent hyphenation/naming (`pre-training` vs. `pretraining`), mixed numeric precision (`81.23%` vs. `81.2%`), and excessive bolding or dashes.
+- Dedicated caption pass (captions are edited late and easily missed during body-prose chunking).
+- *(LaTeX sources only)* `\citet` vs. `\citep` grammatical check and missing space before citations.
 
 1. **Find:** Bundle up to 3 rubrics of the same scope per call. For passage scope, split the section so that chunk words × 3 ≤ 2,800. Every finder reviews every bundle (and chunk) independently. Each flag gives `rubric`, `line`, an exact `quote`, and a one-sentence `reason`; a problem spanning a paragraph is quoted by its first sentence and line range. Keep every flag, including those only one model raised.
    - At section and cross-document scope, tell the finders to report only what a single chunk cannot show. When something is missing there is nothing to quote, so the flag states what is missing and where it belongs.
@@ -172,11 +176,12 @@ Run once per rewrite batch. Commit the draft before rewriting it (including any 
 ## 5. Whole-Manuscript Compilation, Logic Audit & Peer-Review Feedback
 
 1. **Compile from section folders:** Run `python3 manuscript/build_manuscript.py` (or project equivalent) to assemble Markdown, PDF, and DOCX into `output/manuscript/`. Run automated forward and reverse citation checks and verify sequential Table/Figure numbering.
-2. **Whole-manuscript logic audit (`WM1`–`WM8`):** Audit the compiled manuscript against all 8 criteria in [universal_rubrics.md](./universal_rubrics.md). Fix Class A/B issues in the owning section files (never only in `output/`), run the Rubric Regression Gate (§3) on each changed section, and recompile.
-3. **Simulated external peer review:** Spawn an independent reviewer agent adopting the target journal's standards (e.g., *Computers in Human Behavior* / *Computers & Education*) to produce a structured Major/Minor comment report.
-4. **Distill peer review back into rubrics:**
+2. **Whole-manuscript logic audit (`WM1`–`WM9`):** Audit the compiled manuscript against all 9 criteria in [universal_rubrics.md](./universal_rubrics.md). Fix Class A/B issues in the owning section files (never only in `output/`), run the Rubric Regression Gate (§3) on each changed section, and recompile.
+3. **Rendered-PDF & submission hygiene pass:** Inspect the compiled PDF and final source together for layout and release defects that text-only passes miss: widow lines/paragraphs, awkward figure placement, sparse appendix pages holding a single small figure, spacing glitches, leaked author comments/TODOs, and Abstract/metadata sync between the submission portal and the final PDF.
+4. **Simulated external peer review:** Spawn an independent reviewer agent adopting the target journal's standards (e.g., *Computers in Human Behavior* / *Computers & Education*) to produce a structured Major/Minor comment report.
+5. **Distill peer review back into rubrics:**
    - Separate every comment into:
      - **Generalizable principle** → draft/update the relevant section or manuscript rubric via **`rubric-construction`** (`skill-request rubric-construction@2.0.0`), and—once it passes and the author approves—write the additions directly into `<section>/rubrics/` (or `manuscript/rubrics/`) as the single source of truth.
      - **Class A/B manuscript fix** → apply to the owning section draft, log in `fix_log.md`, run the Rubric Regression Gate (§3) on the changed section, and recompile.
      - **Class C data-gated or author-decision item** → record in `decisions.md` and `STATUS.md` without altering author-edited data or inventing missing values.
-5. **Close & checkpoint:** Update `STATUS.md`, refresh the HTML progress monitor, and commit a checkpoint with the peer-review run ID and rubric updates listed in the commit message.
+6. **Close & checkpoint:** Update `STATUS.md`, refresh the HTML progress monitor, and commit a checkpoint with the peer-review run ID and rubric updates listed in the commit message.
